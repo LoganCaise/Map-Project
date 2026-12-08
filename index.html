@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#211b16">
+<title>Hogwarts: The Temporal Footprints</title>
+<style>
+:root{
+  --night:#211b16;--ink:#39291c;--muted:#72583e;--paper:#ead9b3;--paper2:#d9c398;
+  --line:#8c7049;--gold:#c49a58;--harry:#315c78;--hermione:#8b3d32;--echo:#624c80;
+  --glow:#f3d28b;--panel:#f1e3c3;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:clamp(10px,2vw,26px);background:radial-gradient(ellipse at top,#403126,#17120f 72%);color:var(--ink);font-family:Georgia,serif}
+button,input{font:inherit}
+.shell{max-width:1260px;margin:auto;background:#cdb68a;padding:clamp(10px,2vw,22px);border:1px solid #876c48;box-shadow:0 24px 80px #0009}
+header{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:4px 8px 16px;border-bottom:1px solid #987b53}
+.kicker,.stamp,.control-label,.counter,.legend,.hint,.event-meta{font:11px/1.5 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(27px,4vw,45px);font-weight:400;margin:3px 0}
+.subtitle{font-style:italic;color:#705538}
+.stamp{border:1px solid #987b53;padding:9px 12px;text-align:center;transform:rotate(2deg);white-space:nowrap}
+.map-frame{position:relative;margin-top:16px;border:1px solid #927750;background:var(--paper);box-shadow:inset 0 0 60px #78552b55;overflow:hidden}
+svg.map{display:block;width:100%;height:auto}
+.map text{fill:var(--ink);font-family:Georgia,serif}
+.room{fill:#d6c194;stroke:#806440;stroke-width:2.4}
+.room-alt{fill:#cbb486;stroke:#806440;stroke-width:2.4}
+.wall-detail{fill:none;stroke:#a88b5d;stroke-width:1.2;opacity:.85}
+.corridor{fill:none;stroke:#ad9365;stroke-width:23;stroke-linecap:round;opacity:.35}
+.corridor-edge{fill:none;stroke:#806440;stroke-width:1.2;stroke-dasharray:2 5;opacity:.75}
+.route{fill:none;stroke:#60462c;stroke-width:3;stroke-linecap:round;stroke-dasharray:2 10;opacity:.8}
+.route.past{stroke:var(--echo);stroke-width:3.4;stroke-dasharray:8 6}
+.route.future{stroke:#a34d36;stroke-width:3.4;stroke-dasharray:2 7}
+.route-glow{fill:none;stroke:#f7e4b8;stroke-width:8;opacity:.2;filter:url(#softGlow)}
+.place{font-size:17px;font-style:italic;text-anchor:middle}
+.small{font:11px system-ui,sans-serif;letter-spacing:.08em}
+.tiny{font:9px system-ui,sans-serif;letter-spacing:.06em}
+.tree{fill:#8c8058;stroke:#65583d;stroke-width:1.5}
+.tower{fill:#bca174;stroke:#72583e;stroke-width:2}
+.water{fill:#9aafaa;stroke:#647e79;stroke-width:2}
+.marker{pointer-events:none;transition:opacity .15s}
+.marker .halo{fill:none;stroke:#f7e8c6;stroke-width:2;opacity:.9}
+.marker .body{stroke:#f7e8c6;stroke-width:2.2}
+.marker.harry .body{fill:var(--harry)}
+.marker.hermione .body{fill:var(--hermione)}
+.marker.echo .body{fill:var(--echo)}
+.marker .initial{font: bold 12px system-ui,sans-serif;fill:white;text-anchor:middle;dominant-baseline:central}
+.marker .name{font:italic 13px Georgia,serif;fill:#302116;stroke:#ead9b3;stroke-width:4px;paint-order:stroke;text-anchor:start}
+.marker.glitch .name{animation:nameGlitch .13s steps(2,end) infinite;fill:#2e1d39;stroke:#f4dfb7;stroke-width:5px}
+.marker.glitch .body{animation:markerGlitch .17s steps(2,end) infinite}
+.marker.glitch .halo{stroke:#fff0a9;stroke-width:4;filter:url(#glitchGlow);animation:haloFlicker .24s steps(2,end) infinite}
+.marker.hidden{display:none}
+@keyframes nameGlitch{
+  0%{transform:translate(0,0);filter:none}
+  20%{transform:translate(5px,-3px);filter:drop-shadow(-4px 0 #d34b56) drop-shadow(4px 0 #54a7c9)}
+  45%{transform:translate(-4px,2px) skewX(-12deg);filter:drop-shadow(3px 0 #d34b56)}
+  70%{transform:translate(3px,4px);filter:drop-shadow(-3px 0 #54a7c9)}
+  100%{transform:translate(0,0)}
+}
+@keyframes markerGlitch{0%{transform:translate(0)}30%{transform:translate(3px,-2px)}60%{transform:translate(-3px,2px)}100%{transform:translate(0)}}
+@keyframes haloFlicker{50%{opacity:.18;stroke-width:1}}
+.controls{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:14px;align-items:center;padding:15px 4px 12px}
+.buttons{display:flex;gap:8px}
+.btn{border:1px solid #72583b;background:#493625;color:#f5e4c1;padding:10px 14px;font:12px system-ui,sans-serif;letter-spacing:.08em;cursor:pointer}
+.btn:hover{background:#654a31}.btn:focus-visible,input:focus-visible{outline:3px solid #315c78;outline-offset:3px}
+.scrub{width:100%;accent-color:#62452b;cursor:pointer}
+.clock{font:13px system-ui,sans-serif;white-space:nowrap;color:#503a26;font-variant-numeric:tabular-nums}
+.progress-labels{display:flex;justify-content:space-between;padding:0 4px 10px;color:#72583e;font:10px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.event-panel{display:grid;grid-template-columns:1fr auto;gap:15px;border-top:1px solid #987b53;padding:14px 4px 4px;align-items:start}
+.event-title{font-size:20px;font-weight:400;margin:0}
+.event-text{margin:5px 0 0;line-height:1.5;color:#604a32;font-size:15px;max-width:850px}
+.counter{text-align:right;white-space:nowrap}
+.cast-count{display:inline-flex;gap:6px;align-items:center;margin-top:9px;font:11px system-ui,sans-serif;color:#59432d}
+.pill{padding:4px 8px;border:1px solid #9a8058;border-radius:20px;background:#e4d1a9}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:12px 4px 4px;letter-spacing:.04em;text-transform:none}
+.key{display:flex;align-items:center;gap:6px}
+.swatch{width:11px;height:11px;border-radius:50%;display:inline-block}
+.swatch.h{background:var(--harry)}.swatch.m{background:var(--hermione)}.swatch.e{background:var(--echo)}
+.hint{border-top:1px solid #987b53;padding:10px 4px 0;letter-spacing:.03em;text-transform:none}
+@media(max-width:680px){header{align-items:flex-start}.stamp{display:none}.controls{grid-template-columns:1fr;gap:10px}.buttons{justify-content:center}.clock{text-align:center}.event-panel{grid-template-columns:1fr}.counter{text-align:left}.progress-labels{font-size:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header>
+ <div><div class="kicker">An enchanted record of movement</div><h1>Hogwarts: The Temporal Footprints</h1><div class="subtitle">One night. Two timelines. Four sets of footsteps.</div></div>
+ <div class="stamp">RESTRICTED<br>AFTER CURFEW</div>
+</header>
+<div class="map-frame">
+<svg class="map" viewBox="0 0 1100 660" role="img" aria-label="Animated parchment map of Hogwarts and its grounds. After the time rewind, two Harry figures and two Hermione figures appear together.">
+<defs>
+ <pattern id="grain" width="31" height="31" patternUnits="userSpaceOnUse"><circle cx="5" cy="8" r="1" fill="#806744" opacity=".22"/><circle cx="23" cy="22" r=".8" fill="#806744" opacity=".2"/><path d="M0 30l8-2" stroke="#9b8054" opacity=".15"/></pattern>
+ <filter id="softGlow"><feGaussianBlur stdDeviation="4"/></filter>
+ <filter id="glitchGlow"><feGaussianBlur stdDeviation="2.2"/></filter>
+ <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#624c80"/></marker>
+</defs>
+<rect width="1100" height="660" fill="#ead9b3"/><rect width="1100" height="660" fill="url(#grain)"/>
+<!-- grounds -->
+<g opacity=".92">
+ <path class="tree" d="M54 105l-24 53h15l-21 38h60l-21-38h15z M128 68l-21 48h13l-18 34h49l-18-34h13z M70 440l-25 55h16l-21 39h62l-21-39h16z M145 485l-19 42h12l-16 29h45l-16-29h12z M920 85l-22 50h14l-19 35h55l-19-35h14z M1000 120l-20 44h13l-17 31h48l-17-31h13z M980 520l-24 53h15l-20 36h59l-20-36h15z"/>
+ <text x="112" y="270" class="place">Forbidden Forest</text><text x="945" y="220" class="place">Hagrid's Hut</text>
+</g>
+<path class="water" d="M820 520q85-55 175 0t105 0v140H800z" opacity=".72"/><text x="930" y="602" class="place">Black Lake</text>
+<!-- routes and corridors -->
+<path class="corridor" d="M150 330L300 330L300 195L500 195L500 330L730 330L730 465L890 465"/>
+<path class="corridor" d="M300 330L300 500L500 500L500 390L730 390"/>
+<path class="corridor-edge" d="M150 330L300 330L300 195L500 195L500 330L730 330L730 465L890 465"/>
+<path class="route-glow" d="M730 330C620 320 570 380 500 500S330 500 300 390S210 330 150 330"/>
+<path class="route" d="M730 330C620 320 570 380 500 500S330 500 300 390S210 330 150 330"/>
+<path class="route past" d="M500 500C420 550 340 520 300 450S210 360 150 330"/>
+<path class="route future" d="M730 330C830 350 845 425 890 465"/>
+<!-- castle footprint -->
+<g>
+ <rect class="room" x="220" y="105" width="180" height="145" rx="8"/><rect class="room-alt" x="420" y="85" width="190" height="165" rx="8"/><rect class="room" x="630" y="110" width="185" height="140" rx="8"/>
+ <rect class="room-alt" x="205" y="275" width="205" height="135" rx="8"/><rect class="room" x="430" y="275" width="205" height="135" rx="8"/><rect class="room-alt" x="655" y="275" width="190" height="135" rx="8"/>
+ <rect class="room" x="390" y="445" width="220" height="115" rx="8"/><rect class="room-alt" x="650" y="445" width="190" height="115" rx="8"/>
+ <g class="wall-detail"><path d="M235 125h150v105H235z M435 105h160v125H435z M645 130h155v100H645z M220 295h175v95H220z M445 295h175v95H445z M670 295h160v95H670z M405 465h190v75H405z M665 465h160v75H665z"/>
+ <path d="M310 105v145m205-165v165m205-140v140M205 340h205m225 0h190M500 445v115"/></g>
+</g>
+<!-- towers and architectural details -->
+<g class="tower"><path d="M260 105V48l25 22 25-22v57z M455 85V25l30 27 30-27v60z M680 110V52l25 25 25-25v58z M240 275v-44l22 20 22-20v44z M470 275v-45l24 22 24-22v45z M700 275v-44l22 20 22-20v44z"/>
+ <path d="M272 49l13-25 13 25 M468 26l17-29 17 29 M693 53l12-24 12 24" fill="#a78b5d"/></g>
+<g fill="none" stroke="#806440" stroke-width="2"><path d="M475 310h115v75H475z M495 310v-20h75v20 M690 465q55-45 110 0"/><circle cx="532" cy="348" r="18"/><path d="M532 330v36m-18-18h36"/><path d="M275 315h65v50h-65z M295 315v-17h25v17"/></g>
+<!-- labels -->
+<g>
+ <text x="310" y="170" class="place">Library</text><text x="515" y="160" class="place">Clock Tower</text><text x="722" y="175" class="place">Hospital Wing</text>
+ <text x="308" y="350" class="place">Gryffindor Tower</text><text x="532" y="350" class="place">Great Hall</text><text x="750" y="350" class="place">Covered Bridge</text>
+ <text x="500" y="500" class="place">Whomping Willow</text><text x="745" y="500" class="place">Boathouse Path</text>
+ <text x="25" y="32" class="small">N ↑</text><text x="880" y="34" class="small">HOGWARTS GROUNDS</text>
+</g>
+<!-- time turner markers -->
+<g id="turnerA" opacity="0"><circle cx="500" cy="500" r="38" fill="none" stroke="#f0cf86" stroke-width="3" stroke-dasharray="5 5"/><circle cx="500" cy="500" r="26" fill="none" stroke="#a77b43" stroke-width="2"/><path d="M500 480v20l14 10" fill="none" stroke="#8d6032" stroke-width="3"/><text x="500" y="552" class="small" text-anchor="middle">TIME REWINDS</text></g>
+<g id="turnerB" opacity="0"><circle cx="300" cy="390" r="30" fill="none" stroke="#f0cf86" stroke-width="3" stroke-dasharray="3 5"/><circle cx="300" cy="390" r="19" fill="none" stroke="#a77b43" stroke-width="2"/></g>
+<g id="characters"></g>
+<g transform="translate(25 590)"><rect width="410" height="48" rx="4" fill="#dfcba2" stroke="#927750"/><text x="13" y="19" class="small">DASHED TRAILS · CHARACTER MOVEMENT</text><text x="13" y="36" class="small">RIPPLE RINGS · TIME DISPLACEMENT / OVERLAP</text></g>
+</svg>
+</div>
+<section class="controls" aria-label="Animation controls">
+ <div class="buttons"><button class="btn" id="play" type="button">▶ PLAY</button><button class="btn" id="reset" type="button">↺ RESET</button></div>
+ <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Move through the story timeline">
+ <div class="clock" id="clock">10:00 PM</div>
+</section>
+<div class="progress-labels"><span>First trail</span><span>Strange signal</span><span>Footsteps echo</span><span>Return path</span></div>
+<section class="event-panel" aria-live="polite">
+ <div><div class="event-meta" id="eventMeta">CHAPTER 01 · THE NIGHT BEGINS</div><h2 class="event-title" id="eventTitle">The castle after curfew</h2><p class="event-text" id="eventText">One Harry and one Hermione move through the grounds. Follow their inked footprints as the night unfolds.</p><div class="cast-count" id="castCount"><span class="pill">1 Harry</span><span class="pill">1 Hermione</span></div></div>
+ <div class="counter" id="counter">SCENE 1 / 8</div>
+</section>
+<div class="legend">
+ <span class="key"><i class="swatch h"></i> Harry · original timeline</span><span class="key"><i class="swatch m"></i> Hermione · original timeline</span><span class="key"><i class="swatch e"></i> Time-displaced selves</span><span class="key">✧ Names distort when timelines overlap</span>
+</div>
+<div class="hint">Tip: press Play to watch the sequence, or drag the slider to inspect the exact moment four figures occupy the map. The animation is a stylized story interpretation, not a literal floor plan.</div>
+</main>
+<script>
+(() => {
+'use strict';
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const group=$('characters'),scrub=$('scrub');
+const scenes=[
+ {at:0,time:'10:00 PM',title:'A quiet start',meta:'CHAPTER 01 · THE FIRST TRAIL',text:'Two friends set out from the castle to trace a faint line on an old map. For now, their footprints are the only marks moving across the parchment.',h:1,m:1},
+ {at:125,time:'10:18 PM',title:'Past the lantern-lit hut',meta:'CHAPTER 02 · A LIGHT IN THE GROUNDS',text:'They follow the winding path beyond the castle and pass the hut. A lantern flickers once, though no one appears at the door.',h:1,m:1},
+ {at:250,time:'10:35 PM',title:'Beneath the willow',meta:'CHAPTER 03 · A STRANGE SIGNAL',text:'At the Whomping Willow, the map gives a faint shiver. A second trail appears beneath their own, leading toward the dark edge of the grounds.',h:1,m:1},
+ {at:375,time:'10:45 PM',title:'The map skips a minute',meta:'CHAPTER 04 · FOOTSTEPS FROM ELSEWHEN',text:'A pulse of light crosses the parchment. Two earlier impressions of the travelers appear beside the present ones, as though the map has briefly lost track of which moment it is showing.',h:2,m:2},
+ {at:520,time:'11:00 PM',title:'Four sets of footsteps',meta:'CHAPTER 05 · THE TRAILS OVERLAP',text:'One pair follows the older trail while the other continues onward. The routes cross near the Willow, and the names on the map blur whenever the footsteps meet.',h:2,m:2},
+ {at:675,time:'11:20 PM',title:'A glimmer by the lake',meta:'CHAPTER 06 · LIGHT ON THE WATER',text:'A silver ripple spreads across the Black Lake and briefly illuminates the grounds. Both pairs turn toward it, following the glow as it fades into the night.',h:2,m:2},
+ {at:835,time:'11:42 PM',title:'The way back appears',meta:'CHAPTER 07 · A CLEAR ROUTE HOME',text:'The strange signal fades, leaving a clear path through the grounds. The two trails begin to separate, each pair following its own set of inked footprints.',h:2,m:2},
+ {at:1000,time:'12:00 AM',title:'The parchment settles',meta:'CHAPTER 08 · THE NIGHT GROWS QUIET',text:'The older impressions slowly disappear. The map is still again, with only the first pair of footprints remaining on the page.',h:1,m:1}
+];
+const actors=[
+ {id:'harryA',name:'Harry Potter',role:'harry',initial:'H',path:[[730,330],[680,320],[610,360],[500,500],[450,525],[370,485],[300,390],[220,350],[150,330]]},
+ {id:'hermioneA',name:'Hermione Granger',role:'hermione',initial:'H',path:[[750,345],[700,340],[630,380],[520,515],[470,540],[390,500],[320,410],[240,365],[170,345]]},
+ {id:'harryB',name:'Harry Potter',role:'echo',initial:'H',path:[[300,390],[320,410],[370,445],[430,470],[500,500],[560,450],[630,400],[680,365],[730,330]]},
+ {id:'hermioneB',name:'Hermione Granger',role:'echo',initial:'H',path:[[320,410],[340,430],[390,465],[450,490],[520,515],[580,470],[650,420],[700,385],[750,345]]}
+];
+function el(tag,attrs={}){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n}
+actors.forEach((a,i)=>{
+ const g=el('g',{id:a.id,class:`marker ${a.role} hidden`});
+ g.append(el('circle',{class:'halo',r:23,cx:0,cy:0}));
+ g.append(el('circle',{class:'body',r:14,cx:0,cy:0}));
+ const initial=el('text',{class:'initial',x:0,y:1});initial.textContent=a.initial;g.append(initial);
+ const name=el('text',{class:'name',x:20,y:-15});name.textContent=a.name;g.append(name);
+ const sub=el('text',{class:'tiny',x:20,y:1});sub.textContent=i===0?'ORIGINAL':i===1?'ORIGINAL':'TIME ECHO';g.append(sub);
+ group.append(g);a.node=g;a.nameNode=name;a.subNode=sub;
+});
+function lerpPath(path,p){
+ const scaled=Math.max(0,Math.min(1,p))*(path.length-1),i=Math.min(path.length-2,Math.floor(scaled)),f=scaled-i;
+ return [path[i][0]+(path[i+1][0]-path[i][0])*f,path[i][1]+(path[i+1][1]-path[i][1])*f];
+}
+function sceneFor(v){let idx=0;for(let i=0;i<scenes.length;i++)if(v>=scenes[i].at)idx=i;return idx}
+function setActor(a,visible,progress,glitch,label){
+ a.node.classList.toggle('hidden',!visible);if(!visible)return;
+ const [x,y]=lerpPath(a.path,progress);a.node.setAttribute('transform',`translate(${x} ${y})`);
+ a.node.classList.toggle('glitch',glitch);
+ a.nameNode.textContent=glitch?label:a.name;
+ a.subNode.textContent=glitch?'TEMPORAL ECHO':(a.role==='echo'?'TIME ECHO':'ORIGINAL');
+}
+function update(v){
+ v=Math.max(0,Math.min(1000,v));scrub.value=v;
+ const idx=sceneFor(v),s=scenes[idx],rewind=v>=375&&v<835,overlap=v>=375&&v<835;
+ $('clock').textContent=s.time;$('eventMeta').textContent=s.meta;$('eventTitle').textContent=s.title;$('eventText').textContent=s.text;
+ $('counter').textContent=`SCENE ${idx+1} / ${scenes.length}`;
+ $('castCount').innerHTML=`<span class="pill">${s.h} Harry${s.h===2?'s':''}</span><span class="pill">${s.m} Hermione${s.m===2?'s':''}</span>`;
+ $('turnerA').setAttribute('opacity',rewind?'1':'0');$('turnerB').setAttribute('opacity',rewind?'1':'0');
+ const laterProgress=Math.min(1,v/1000);
+ const echoProgress=Math.max(0,Math.min(1,(v-375)/460));
+ const intense=v>=430&&v<=760;
+ setActor(actors[0],true,laterProgress,intense,'H4RRY P0TT3R');
+ setActor(actors[1],true,laterProgress,intense,'H3RMI0NE GR4NGER');
+ setActor(actors[2],v>=375&&v<1000,echoProgress,intense,'H̷4̸R̷R̷Y̸ P̷0̷T̷T̷E̷R̸');
+ setActor(actors[3],v>=375&&v<1000,echoProgress,intense,'H̸3̷R̸M̷I̸0̷N̷E̸ G̷R̷4̸N̷G̷E̸R̸');
+ // Stagger the four figures slightly so both pairs are visually distinguishable.
+ if(v>=375&&v<1000){actors[2].node.setAttribute('transform',`translate(${lerpPath(actors[2].path,echoProgress)[0]-22} ${lerpPath(actors[2].path,echoProgress)[1]-20})`);actors[3].node.setAttribute('transform',`translate(${lerpPath(actors[3].path,echoProgress)[0]+22} ${lerpPath(actors[3].path,echoProgress)[1]+20})`)}
+}
+let playing=false,raf=0,last=0,value=0;
+function tick(ts){if(!playing)return;if(!last)last=ts;const dt=ts-last;last=ts;value=Math.min(1000,value+dt*.115);update(Math.round(value));if(value>=1000){playing=false;$('play').textContent='▶ REPLAY';last=0;return}raf=requestAnimationFrame(tick)}
+$('play').addEventListener('click',()=>{if(playing){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶ PLAY';last=0;return}if(value>=1000)value=0;playing=true;$('play').textContent='Ⅱ PAUSE';raf=requestAnimationFrame(tick)});
+$('reset').addEventListener('click',()=>{playing=false;cancelAnimationFrame(raf);value=0;last=0;$('play').textContent='▶ PLAY';update(0)});
+scrub.addEventListener('input',e=>{playing=false;cancelAnimationFrame(raf);value=Number(e.target.value);last=0;$('play').textContent='▶ PLAY';update(value)});
+update(0);
+})();
+</script>
+</body>
+</html>
